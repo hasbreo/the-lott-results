@@ -1,4 +1,4 @@
 plugins { id 'com.android.application' version '8.7.3' }
 android { namespace 'com.hasbreo.lottresults'; compileSdk 35
- defaultConfig { applicationId 'com.hasbreo.lottresults'; minSdk 26; targetSdk 35; versionCode (System.getenv('RELEASE_CODE') ?: '1').toInteger(); versionName '0.1.0' }
+ defaultConfig { applicationId 'com.hasbreo.lottresults'; minSdk 26; targetSdk 35; versionCode = (System.getenv('RELEASE_CODE') ?: '1').toInteger(); versionName '0.1.0' }
 }
