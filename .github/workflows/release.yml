@@ -1,5 +1,8 @@
 name: Signed Android release
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/release.yml']
 permissions:
   contents: write
 jobs:
@@ -26,7 +29,7 @@ jobs:
         run: |
           set -eu
           umask 077
-          test -n "$KEYSTORE"
+          test -n "$KEYSTORE" || { echo "::error::Configure LOTT_KEYSTORE_BASE64 in repository Actions secrets."; exit 1; }
           printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
           trap 'rm -f "$RUNNER_TEMP/release.jks"' EXIT
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
