@@ -2,7 +2,7 @@ name: Android notification acceptance
 on:
   workflow_dispatch:
   push:
-    paths: ['.github/workflows/notification-check.yml','src/main/java/com/hasbreo/lottresults/DrawJob.java']
+    paths: ['.github/workflows/notification-check.yml','ci/check-notifications.sh','src/main/java/com/hasbreo/lottresults/DrawJob.java']
 permissions:
   contents: read
 jobs:
