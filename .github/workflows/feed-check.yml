@@ -1,0 +1,15 @@
+name: Verify Queensland results
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/feed-check.yml']
+permissions: {}
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect public draw fields
+        run: |
+          curl --retry 2 --max-time 30 -fsS -H 'Content-Type: application/json' -d '{"CompanyId":"GoldenCasket","MaxDrawCountPerProduct":2}' https://data.api.thelott.com/sales/vmax/web/data/lotto/latestresults > results.json
+          jq '[.DrawResults[] | {ProductId,DrawNumber,fields:keys}] | unique_by(.ProductId)' results.json
+          jq -e '[.DrawResults[] | select((.PrimaryNumbers|length)>0) | .ProductId] | (index("SetForLife")!=null and index("WeekdayWindfall")!=null)' results.json
