@@ -9,6 +9,8 @@ def find(label):
    if node.get('text')==label:return node
   time.sleep(1)
  raise AssertionError(label)
+def bounds(node):
+ return [int(value) for value in re.findall(r'\d+',node.get('bounds'))]
 def tap(label):
  node=find(label);x,y,r,b=map(int,re.findall(r'\d+',node.get('bounds')));adb('shell','input','tap',str((x+r)//2),str((y+b)//2));time.sleep(.5)
 def capture(name):
@@ -28,5 +30,21 @@ for game in ['Set for Life','Weekday Windfall']:
  idx=int(game=='Weekday Windfall')
  nodes=[n for n in tree().iter('node') if n.get('text')=='History']
  x,y,r,b=map(int,re.findall(r'\d+',nodes[idx].get('bounds')));adb('shell','input','tap',str((x+r)//2),str((y+b)//2))
- find('Draw history');capture('archive'+str(idx));tap('View result  ›');find('WINNING NUMBERS');find('Your lines');capture('result'+str(idx))
+ find('Draw history');capture('archive'+str(idx));tap('View result  ›');find('WINNING NUMBERS');find('Your lines')
+ nodes=list(tree().iter('node'))
+ labels={n.get('text'):bounds(n)[1] for n in nodes if n.get('text') in ('WINNING NUMBERS','SUPPLEMENTARIES','Your lines')}
+ winning=[int(n.get('text')) for n in nodes if n.get('text','').isdigit() and labels['WINNING NUMBERS']<bounds(n)[1]<labels['SUPPLEMENTARIES']]
+ supps=[int(n.get('text')) for n in nodes if n.get('text','').isdigit() and labels['SUPPLEMENTARIES']<bounds(n)[1]<labels['Your lines']]
+ count=7 if idx==0 else 6
+ assert len(winning)==count and len(supps)==2, (winning,supps)
+ misses=[n for n in range(1,45) if n not in winning+supps]
+ line=[winning[0],supps[0]]+misses[:count-2]
+ tap('Edit')
+ adb('shell','input','text','%s'.join(map(str,line)))
+ tap('Save')
+ find('1 main · 1 supp')
+ descriptions={n.get('content-desc') for n in tree().iter('node')}
+ assert str(winning[0])+', winning match' in descriptions, descriptions
+ assert str(supps[0])+', supplementary match' in descriptions, descriptions
+ capture('result'+str(idx))
  tap('‹  Back');tap('‹  Back')
