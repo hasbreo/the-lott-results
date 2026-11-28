@@ -16,6 +16,7 @@ jobs:
           arch: x86_64
           script: bash ci/launch-signed.sh && python ci/check-layout.py
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: Android-16-screen-review
           path: |
