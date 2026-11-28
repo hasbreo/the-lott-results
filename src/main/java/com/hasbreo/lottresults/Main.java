@@ -171,6 +171,8 @@ public class Main extends Activity{
   String mainText = alternate ? "1 or 2 main numbers" : main + " main numbers";
   String suppText = supplements == 0 ? "" : " plus " + supplements
       + (supplements == 1 ? " supplementary number" : " supplementary numbers");
+  marks.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+  marks.setFocusable(true);
   marks.setContentDescription("Division " + division + " requires " + mainText + suppText);
   for (int i = 0; i < marks.getChildCount(); i++) {
    marks.getChildAt(i).setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
