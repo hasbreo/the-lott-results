@@ -1,4 +1,4 @@
-import subprocess as sp, xml.etree.ElementTree as ET, re, time, pathlib, base64
+import subprocess as sp, xml.etree.ElementTree as ET, re, time, pathlib, struct
 def adb(*args): return sp.check_output(['adb',*args])
 def tree():
  adb('shell','uiautomator','dump','/sdcard/ui.xml')
@@ -30,6 +30,7 @@ for n in history_actions:
  ys.append(y)
 assert 0<ys[1]-ys[0]<800, ys
 capture('home')
+screen_width, screen_height=struct.unpack('>II',pathlib.Path('/tmp/home.png').read_bytes()[16:24])
 for game in ['Set for Life','Weekday Windfall']:
  idx=int(game=='Weekday Windfall')
  nodes=[n for n in tree().iter('node') if n.get('text')=='History']
@@ -67,7 +68,7 @@ for game in ['Set for Life','Weekday Windfall']:
   observed.update(descriptions)
   if expected <= observed:
    break
-  adb('shell','input','swipe','510','1960','510','1150','500')
+  adb('shell','input','swipe',str(screen_width//2),str(int(screen_height*.83)),str(screen_width//2),str(int(screen_height*.46)),'500')
  if not expected <= observed:
   print('Observed division descriptions:',sorted(x for x in observed if x and 'Division' in x))
   capture('divisions'+str(idx))
