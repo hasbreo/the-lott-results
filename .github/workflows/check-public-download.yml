@@ -1,0 +1,21 @@
+name: Check public Android download
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/check-public-download.yml']
+permissions: {}
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Follow the public download and compare the release digest
+        run: |
+          set -eu
+          curl --retry 3 -fsSL https://hasbreo.com/lott-results > page.html
+          grep -q 'https://github.com/hasbreo/the-lott-results/releases/latest/download/The-Lott-Results.apk' page.html
+          curl --retry 3 -fsSL https://api.github.com/repos/hasbreo/the-lott-results/releases/latest > latest.json
+          expected=$(jq -er '.assets[]|select(.name=="The-Lott-Results.apk")|.digest|sub("^sha256:";"")' latest.json)
+          curl --retry 3 -fsSL https://github.com/hasbreo/the-lott-results/releases/latest/download/The-Lott-Results.apk > app.apk
+          echo "$expected  app.apk" | sha256sum -c -
+          sdk=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1 | xargs dirname)
+          "$sdk/apksigner" verify --verbose --print-certs app.apk | grep 'certificate SHA-256 digest: f5f2ac0293487d75579b3e66320f6e875f37ea52b665350cd4afe5587e9256ce'
