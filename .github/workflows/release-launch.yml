@@ -1,14 +1,14 @@
 name: Verify signed upgrade and launcher
 on:
   push:
-    paths: ['distribution/The-Lott-Results.apk', 'ci/check-layout.py', '.github/workflows/release-launch.yml']
+    paths: ['distribution/The-Lott-Results.apk']
 permissions: {contents: read}
 jobs:
   launch:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: curl -fsSL https://github.com/hasbreo/the-lott-results/releases/download/build-103/The-Lott-Results.apk -o /tmp/old.apk
+      - run: curl -fsSL https://github.com/hasbreo/the-lott-results/releases/download/build-104/The-Lott-Results.apk -o /tmp/old.apk
       - run: sudo chmod 666 /dev/kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -22,3 +22,4 @@ jobs:
             /tmp/home.png
             /tmp/archive*.png
             /tmp/result*.png
+            /tmp/divisions*.png
