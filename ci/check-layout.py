@@ -53,4 +53,22 @@ for game in ['Set for Life','Weekday Windfall']:
  assert str(winning[0])+', winning match' in descriptions, descriptions
  assert str(supps[0])+', supplementary match' in descriptions, descriptions
  capture('result'+str(idx))
- tap('‹  Back');tap('‹  Back')
+ expected={
+  'Division 1 requires '+str(count)+' main numbers',
+  'Division 2 requires '+str(count-1)+' main numbers plus 1 supplementary number',
+  'Division 8 requires 3 main numbers plus 1 supplementary number' if idx==0
+    else 'Division 6 requires 1 or 2 main numbers plus 2 supplementary numbers',
+ }
+ observed=set()
+ for step in range(9):
+  descriptions={node.get('content-desc') for node in tree().iter('node')}
+  if any(d and d.startswith('Division 2 requires') for d in descriptions) and not observed & expected:
+   capture('divisions'+str(idx))
+  observed.update(descriptions)
+  if expected <= observed:
+   break
+  adb('shell','input','swipe','510','1960','510','1150','500')
+ assert expected <= observed, expected-observed
+ capture('divisions'+str(idx))
+ adb('shell','input','keyevent','KEYCODE_BACK')
+ tap('‹  Back')
