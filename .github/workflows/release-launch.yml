@@ -8,7 +8,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: curl -fsSL https://github.com/hasbreo/the-lott-results/releases/download/build-102/The-Lott-Results.apk -o /tmp/old.apk
+      - run: curl -fsSL https://github.com/hasbreo/the-lott-results/releases/download/build-103/The-Lott-Results.apk -o /tmp/old.apk
       - run: sudo chmod 666 /dev/kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
