@@ -62,13 +62,15 @@ for game in ['Set for Life','Weekday Windfall']:
  observed=set()
  for step in range(9):
   descriptions={node.get('content-desc') for node in tree().iter('node')}
-  if any(d and d.startswith('Division 2 requires') for d in descriptions) and not observed & expected:
+  if step == 1:
    capture('divisions'+str(idx))
   observed.update(descriptions)
   if expected <= observed:
    break
   adb('shell','input','swipe','510','1960','510','1150','500')
- assert expected <= observed, expected-observed
- capture('divisions'+str(idx))
+ if not expected <= observed:
+  print('Observed division descriptions:',sorted(x for x in observed if x and 'Division' in x))
+  capture('divisions'+str(idx))
+  raise AssertionError(expected-observed)
  adb('shell','input','keyevent','KEYCODE_BACK')
  tap('‹  Back')
