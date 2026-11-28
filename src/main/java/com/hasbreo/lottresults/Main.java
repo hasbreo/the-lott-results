@@ -93,7 +93,112 @@ public class Main extends Activity{
  JSONArray sorted(JSONArray a){if(a==null)return null;ArrayList<Integer> ns=new ArrayList<>();for(int i=0;i<a.length();i++)ns.add(a.optInt(i));Collections.sort(ns);return new JSONArray(ns);}
  void detail(){JSONObject d=record(game,draw);JSONArray a=d.optJSONArray("PrimaryNumbers"),b=d.optJSONArray("SecondaryNumbers");body.addView(type(date(d,"EEEE d MMMM yyyy")+"   ·   #"+draw,15,MUTED,false));gap(body,16);LinearLayout result=panel(body,DARK[game],PANEL);caption(result,"WINNING NUMBERS");gap(result,10);balls(result,sorted(a),a,null);gap(result,16);caption(result,"SUPPLEMENTARIES");gap(result,8);balls(result,sorted(b),null,b);gap(body,14);
  showSavedLines(panel(body, PANEL, PANEL), a, b);
- gap(body,22);body.addView(type("Prize divisions",23,INK,true));gap(body,10);LinearLayout divisions=panel(body,PANEL,PANEL);JSONArray div=d.optJSONArray("Dividends");if(div==null||div.length()==0){divisions.addView(type("Dividends pending",16,MUTED,false));return;}String[] combos=game==0?new String[]{"7","6 + 1 supp","6","5 + 1 supp","5","4 + 1 supp","4","3 + 1 supp"}:new String[]{"6","5 + 1 supp","5","4","3 + 1 supp","1 or 2 + 2 supps"};java.text.NumberFormat money=java.text.NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-AU"));for(int i=0;i<div.length();i++){JSONObject v=div.optJSONObject(i);if(v==null)continue;int k=v.optInt("Division"),count=v.optInt("BlocNumberOfWinners");if(i>0){gap(divisions,12);rule(divisions);gap(divisions,12);}LinearLayout line=row(divisions);grow(line,type("Div "+k,16,ACC[game],true));line.addView(type(count==0?"No winners":money.format(v.optDouble("BlocDividend",0)),20,INK,true));gap(divisions,4);divisions.addView(type((k>0&&k<=combos.length?combos[k-1]+" matched   ·   ":"")+String.format(Locale.US,"%,d",count)+(count==1?" winner":" winners"),14,MUTED,false));if(v.optDouble("PrizeBoostValue")>0)divisions.addView(type("Includes "+money.format(v.optDouble("PrizeBoostValue"))+" boost",14,MUTED,false));if(v.optDouble("InstalmentAmount")>0||v.optDouble("UpfrontDividend")>0)divisions.addView(type(money.format(v.optDouble("UpfrontDividend",0))+" upfront + "+money.format(v.optDouble("InstalmentAmount",0))+" monthly",14,MUTED,false));}}
+ showDivisions(d.optJSONArray("Dividends"));
+ }
+
+ private static final int[][] MAIN_REQUIRED = {
+  {7, 6, 6, 5, 5, 4, 4, 3},
+  {6, 5, 5, 4, 3, 1}
+ };
+ private static final int[][] SUPP_REQUIRED = {
+  {0, 1, 0, 1, 0, 1, 0, 1},
+  {0, 1, 0, 0, 1, 2}
+ };
+
+ void showDivisions(JSONArray dividends) {
+  gap(body, 22);
+  body.addView(type("Prize divisions", 23, INK, true));
+  gap(body, 10);
+  LinearLayout divisions = panel(body, PANEL, PANEL);
+  if (dividends == null || dividends.length() == 0) {
+   divisions.addView(type("Dividends pending", 16, MUTED, false));
+   return;
+  }
+
+  LinearLayout legend = row(divisions);
+  drawDots(legend, 1, ACC[game]);
+  legend.addView(type("Main", 13, MUTED, false));
+  legend.addView(new View(this), dp(14), 1);
+  drawDots(legend, 1, SECOND[game]);
+  legend.addView(type("Supplementary", 13, MUTED, false));
+  gap(divisions, 12);
+
+  java.text.NumberFormat money = java.text.NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-AU"));
+  for (int i = 0; i < dividends.length(); i++) {
+   JSONObject prize = dividends.optJSONObject(i);
+   if (prize == null) continue;
+   int division = prize.optInt("Division");
+   int winners = prize.optInt("BlocNumberOfWinners");
+   if (i > 0) { gap(divisions, 12); rule(divisions); gap(divisions, 12); }
+   LinearLayout heading = row(divisions);
+   grow(heading, type("Div " + division, 16, ACC[game], true));
+   heading.addView(type(winners == 0 ? "No winners" : money.format(prize.optDouble("BlocDividend", 0)), 20, INK, true));
+
+   gap(divisions, 6);
+   LinearLayout info = row(divisions);
+   LinearLayout marks = new LinearLayout(this);
+   marks.setGravity(Gravity.CENTER_VERTICAL);
+   grow(info, marks);
+   showCombination(marks, division);
+   if (winners > 0) {
+    info.addView(type(String.format(Locale.US, "%,d", winners) + (winners == 1 ? " winner" : " winners"),
+                     14, MUTED, false));
+   }
+   double boost = prize.optDouble("PrizeBoostValue", 0);
+   if (boost > 0) divisions.addView(type("Includes " + money.format(boost) + " boost", 14, MUTED, false));
+   double upfront = prize.optDouble("UpfrontDividend", 0);
+   double instalment = prize.optDouble("InstalmentAmount", 0);
+   if (upfront > 0 || instalment > 0) {
+    divisions.addView(type(money.format(upfront) + " upfront + " + money.format(instalment) + " monthly",
+                           14, MUTED, false));
+   }
+  }
+ }
+
+ void showCombination(LinearLayout marks, int division) {
+  int index = division - 1;
+  if (index < 0 || index >= MAIN_REQUIRED[game].length) return;
+  int main = MAIN_REQUIRED[game][index];
+  int supplements = SUPP_REQUIRED[game][index];
+  boolean alternate = game == 1 && division == 6;
+  drawCombination(marks, main, supplements);
+  if (alternate) {
+   TextView or = type("or", 13, MUTED, true);
+   or.setPaddingRelative(dp(3), 0, dp(6), 0);
+   marks.addView(or);
+   drawCombination(marks, 2, supplements);
+  }
+  String mainText = alternate ? "1 or 2 main numbers" : main + " main numbers";
+  String suppText = supplements == 0 ? "" : " plus " + supplements
+      + (supplements == 1 ? " supplementary number" : " supplementary numbers");
+  marks.setContentDescription("Division " + division + " requires " + mainText + suppText);
+  for (int i = 0; i < marks.getChildCount(); i++) {
+   marks.getChildAt(i).setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+  }
+ }
+
+ void drawCombination(LinearLayout marks, int main, int supplements) {
+  drawDots(marks, main, ACC[game]);
+  if (supplements > 0) {
+   TextView plus = type("+", 13, MUTED, true);
+   plus.setPaddingRelative(dp(1), 0, dp(5), 0);
+   marks.addView(plus);
+   drawDots(marks, supplements, SECOND[game]);
+  }
+ }
+
+ void drawDots(LinearLayout group, int count, int color) {
+  for (int i = 0; i < count; i++) {
+   View dot = new View(this);
+   GradientDrawable shape = new GradientDrawable();
+   shape.setShape(GradientDrawable.OVAL);
+   shape.setColor(color);
+   dot.setBackground(shape);
+   LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(dp(10), dp(10));
+   size.setMarginEnd(dp(4));
+   group.addView(dot, size);
+  }
+ }
  boolean contains(JSONArray a,int n){if(a!=null)for(int i=0;i<a.length();i++)if(a.optInt(i)==n)return true;return false;}
  void edit(){final int editingGame=game;EditText input=new EditText(this);input.setHint("One line of numbers per row");input.setText(prefs.getString("lines"+editingGame,""));AlertDialog dlg=new AlertDialog.Builder(this).setTitle("Saved lines").setView(input).setNegativeButton("Cancel",null).setPositiveButton("Save",null).create();dlg.show();dlg.getButton(-1).setOnClickListener(v->{ArrayList<String> lines=new ArrayList<>();try{for(String line:input.getText().toString().split("\n")){if(line.trim().isEmpty())continue;TreeSet<Integer> nums=new TreeSet<>();for(String part:line.trim().split("[ ,]+")){int n=Integer.parseInt(part);if(n<1||n>(editingGame==0?44:45)||!nums.add(n))throw new Exception();}if(nums.size()!=(editingGame==0?7:6))throw new Exception();lines.add(android.text.TextUtils.join(" ",nums));}}catch(Exception e){input.setError("Enter "+(editingGame==0?7:6)+" distinct numbers per line, from 1 to "+(editingGame==0?44:45));return;}prefs.edit().putString("lines"+editingGame,android.text.TextUtils.join("\n",lines)).apply();dlg.dismiss();show();});}
  protected void onResume(){super.onResume();if(prefs!=null)show();}
