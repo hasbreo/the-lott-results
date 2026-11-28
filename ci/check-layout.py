@@ -6,13 +6,17 @@ def tree():
 def find(label):
  for retry in range(15):
   for node in tree().iter('node'):
-   if node.get('text')==label:return node
+   if node.get('text','').casefold()==label.casefold():return node
   time.sleep(1)
- raise AssertionError(label)
+ raise AssertionError((label,[n.get('text') for n in tree().iter('node') if n.get('text')]))
 def bounds(node):
  return [int(value) for value in re.findall(r'\d+',node.get('bounds'))]
+def tap_node(node):
+ x,y,r,b=bounds(node)
+ adb('shell','input','tap',str((x+r)//2),str((y+b)//2))
+ time.sleep(.5)
 def tap(label):
- node=find(label);x,y,r,b=map(int,re.findall(r'\d+',node.get('bounds')));adb('shell','input','tap',str((x+r)//2),str((y+b)//2));time.sleep(.5)
+ tap_node(find(label))
 def capture(name):
  path=pathlib.Path('/tmp/'+name+'.png');path.write_bytes(adb('exec-out','screencap','-p'))
 find('Your draws');find('View result  ›')
@@ -40,6 +44,8 @@ for game in ['Set for Life','Weekday Windfall']:
  misses=[n for n in range(1,45) if n not in winning+supps]
  line=[winning[0],supps[0]]+misses[:count-2]
  tap('Edit')
+ find('Saved lines')
+ tap_node(next(n for n in tree().iter('node') if n.get('class')=='android.widget.EditText'))
  adb('shell','input','text','%s'.join(map(str,line)))
  tap('Save')
  find('1 main · 1 supp')
