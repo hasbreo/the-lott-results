@@ -1,5 +1,7 @@
 set -eu
 pkg=com.hasbreo.lottresults
+adb shell wm size 1080x2400
+adb shell wm density 440
 adb install /tmp/old.apk
 adb install -r distribution/The-Lott-Results.apk
 adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
