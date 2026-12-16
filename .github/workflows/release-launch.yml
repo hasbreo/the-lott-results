@@ -1,26 +1,24 @@
 name: Verify signed upgrade and launcher
 on:
   push:
-    paths: ['distribution/The-Lott-Results.apk', 'ci/check-layout.py', '.github/workflows/release-launch.yml']
+    paths: ['distribution/The-Lott-Results.apk', '.github/workflows/release-launch.yml','ci/upgrade.sh']
+  workflow_dispatch:
 permissions: {contents: read}
 jobs:
   launch:
     runs-on: ubuntu-latest
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@v4
-      - run: curl -fsSL https://github.com/hasbreo/the-lott-results/releases/download/build-104/The-Lott-Results.apk -o /tmp/old.apk
+      - run: curl --retry 3 -fsSL https://github.com/hasbreo/the-lott-results/releases/download/build-106/The-Lott-Results.apk -o /tmp/old.apk
       - run: sudo chmod 666 /dev/kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
           arch: x86_64
-          script: bash ci/launch-signed.sh && python ci/check-layout.py
+          script: bash ci/upgrade.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Android-16-screen-review
-          path: |
-            /tmp/home.png
-            /tmp/archive*.png
-            /tmp/result*.png
-            /tmp/divisions*.png
+          name: signed-upgrade
+          path: /tmp/review
