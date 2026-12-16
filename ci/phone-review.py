@@ -45,15 +45,20 @@ def install(path):
     shell('pm','grant',PKG,'android.permission.POST_NOTIFICATIONS')
     shell('am','start','-W','-n',PKG+'/.Main')
 def seed():
+    shell('wm','size','1080x3000')
     install('/tmp/old.apk')
     find('View result  ›',tries=18)
     for i,seq in enumerate(('1 3 6 8 15 21 31','2 9 11 26 35 41')):
         tap('Add lines')
+        find('Saved lines')
         hit(next(n for n in tree() if n.get('class')=='android.widget.EditText'))
         shell('input','text',seq.replace(' ','%s'))
         if b'mInputShown=true' in shell('dumpsys','input_method'):back()
         tap('Save')
         find('1 lines',i)
+    capture('seeded')
+    shell('am','force-stop',PKG)
+    shell('wm','size','1080x2400')
     print('CHECK: build 106 seeded')
 def review():
     shell('wm','size','1080x2400');shell('wm','density','440')
@@ -64,6 +69,8 @@ def review():
     assert not any(t.isdigit() for t in labels(tree()))
     if UPGRADE:
         tap('My lines');find('31');find('41');capture('lines')
+        observed=[int(t) for t in labels(tree()) if t.isdigit()]
+        assert observed==[1,3,6,8,15,21,31,2,9,11,26,35,41],observed
         print('CHECK: both games migrated');tap('Draws')
     for i,game in enumerate(('life','wind')):
         tap('Check draw',0)
