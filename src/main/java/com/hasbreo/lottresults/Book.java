@@ -57,8 +57,7 @@ final class Book {
     boolean seen(Draw d){return p.getBoolean("seen/"+d.g+"/"+d.no,false);}
     String lines(int g){return current(p,g);}
     String on(Draw d){
-        String saved=Rules.forDate(sets.get(d.g),d.date);
-        return saved==null?null:saved;
+        return p.getString("entry/"+d.g+"/"+d.no,Rules.forDate(sets.get(d.g),d.date));
     }
     LocalDate effective(int g){
         LocalDate now=today();

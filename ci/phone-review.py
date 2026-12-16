@@ -1,5 +1,5 @@
 """Fresh emulator, sample lines only. Pass 'upgrade' for the production signature test."""
-import base64, glob, pathlib, re, subprocess as sp, time, sys
+import glob, pathlib, re, subprocess as sp, time, sys
 import xml.etree.ElementTree as ET
 OUT=pathlib.Path('/tmp/review')
 OUT.mkdir(exist_ok=True)
@@ -39,15 +39,6 @@ def down():shell('input','swipe',530,1730,530,650,320)
 def capture(name):
     path=OUT/(name+'.png')
     path.write_bytes(adb('exec-out','screencap','-p'))
-    if name in ('home','life','edit','wind','lines','prizes','compact','failure','prizes0'):
-        try:
-            from PIL import Image
-            import io
-            pic=Image.open(path).convert('RGB');pic.thumbnail((380,940))
-            stream=io.BytesIO();pic.save(stream,'JPEG',quality=82);img=stream.getvalue()
-            encoded=base64.b64encode(img).decode()
-            for i in range(0,len(encoded),4000): print('SHOT_'+name+' '+encoded[i:i+4000])
-        except (ImportError,OSError):pass
 def install(path):
     out=adb('install','-r',path);print(out)
     assert b'Success' in out
@@ -80,6 +71,10 @@ def review():
         ns=tree();ys={x.get('text'):bounds(x)[1] for x in ns}
         main=[x.get('text') for x in ns if x.get('text','').isdigit() and ys['WINNING NUMBERS']<bounds(x)[1]<ys['SUPPLEMENTARIES']-45]
         assert len(main)==7-i,labels(ns)
+        if UPGRADE:
+            find('Line 1')
+            if 'Confirm these lines for this draw' in labels(tree()):
+                tap('Confirm these lines for this draw');tap('Confirm');find('Your lines')
         if not UPGRADE:
             tap('Add a line');find('Add a line')
             for num in main:tap(num+', available')

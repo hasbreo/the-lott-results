@@ -122,7 +122,7 @@ abstract class Ui extends Activity {
         v.setContentDescription(s);v.setSelected(active);
         View mark=new View(this);mark.setBackground(shape(active?ACC[0]:0,2));v.addView(mark,dp(48),dp(3));
         gap(v,6);View symbol=art(i+3);symbol.setTag(active?ACC[0]:SUB);v.addView(symbol,dp(28),dp(23));gap(v,4);
-        put(v,s,12,active?INK:SUB,true);gap(v,9);
+        put(v,s,12,active?INK:SUB,true).setGravity(Gravity.CENTER);gap(v,9);
     }
     TextView ball(int n,int fill,int size,boolean extra){
         TextView t=type(Integer.toString(n),15,fill==SOFT?SUB:BG,true);t.setGravity(Gravity.CENTER);

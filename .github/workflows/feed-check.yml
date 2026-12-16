@@ -13,6 +13,3 @@ jobs:
           curl --retry 2 --max-time 30 -fsS -H 'Content-Type: application/json' -d '{"CompanyId":"GoldenCasket","MaxDrawCountPerProduct":50}' https://data.api.thelott.com/sales/vmax/web/data/lotto/latestresults > results.json
           jq '[.DrawResults[] | select(.ProductId=="SetForLife744" or .ProductId=="MondayWednesdayFridayLotto") | {ProductId,DrawDate,DrawDisplayName,prize:.Dividends[0]}] | group_by(.ProductId) | map({product:.[0].ProductId,count:length,latest:.[0]})' results.json
           jq -e '[.DrawResults[] | select((.PrimaryNumbers|length)>0) | .ProductId] | (index("SetForLife744")!=null and index("MondayWednesdayFridayLotto")!=null)' results.json
-          jq -c '.DrawResults | map(select(.ProductId=="SetForLife744" or .ProductId=="MondayWednesdayFridayLotto")) | group_by(.ProductId) | .[] | {CompanyId:"GoldenCasket", ProductId:.[0].ProductId,DrawNumber:((map(.DrawNumber)|min)-1)}' results.json | while read -r request; do
-            curl --retry 1 --max-time 20 -fsSL -H 'Content-Type: application/json' -d "$request" https://data.api.thelott.com/sales/vmax/web/data/lotto/resultsoneproductonedraw | jq '{keys:keys, product:.DrawResult.ProductId, result:.DrawResult.DrawNumber,first:.DrawResults[0].DrawNumber,error:.ErrorInfo}'
-          done

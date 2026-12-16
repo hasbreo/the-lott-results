@@ -64,8 +64,18 @@ public final class Main extends Ui {
         Draw d=book.find(i.getIntExtra("game",-1),i.getIntExtra("draw",0));
         if(d!=null)open(d);else render(false);
     }
+    private final SharedPreferences.OnSharedPreferenceChangeListener onResults=(prefs,key)->{
+        if("checked".equals(key)&&!busy&&!isFinishing()&&!isDestroyed()){
+            book=new Book(this);
+            if(screen==HOME||screen==HISTORY||screen==WINNINGS||screen==PRIZES||
+                (screen==RESULT&&System.currentTimeMillis()-loaded>2300))renderKeep();
+        }
+    };
+    @Override protected void onPause(){
+        p.unregisterOnSharedPreferenceChangeListener(onResults);super.onPause();
+    }
     @Override protected void onResume(){
-        super.onResume();
+        super.onResume();p.registerOnSharedPreferenceChangeListener(onResults);
         if(initial){initial=false;return;}
         book=new Book(this);
         if(screen!=EDIT)renderKeep();
@@ -79,10 +89,11 @@ public final class Main extends Ui {
     void refresh(boolean archive){
         if(busy){if(archive)toast("A check is already running");return;}
         busy=true;status="";
-        if(screen==HOME)renderKeep();
+        if(screen==HOME||screen==HISTORY)renderKeep();
         Context context=getApplicationContext();
         DrawJob.IO.execute(()->{
             String msg="";
+            int prior=book.all.size();
             try{DrawJob.refresh(context,archive);}
             catch(Exception e){msg=archive?"Couldn’t load older draws. Saved results are still here.":"Couldn’t refresh. Showing saved results.";}
             Book updated=new Book(context);
@@ -90,7 +101,10 @@ public final class Main extends Ui {
             runOnUiThread(()->{
                 if(isDestroyed()||isFinishing())return;
                 busy=false;status=message;book=updated;
-                if(archive&&message.isEmpty()){limit+=50;toast("History updated");}
+                if(archive&&message.isEmpty()){
+                    limit+=50;int added=updated.all.size()-prior;
+                    toast(added>0?added+" draws added":"You have all draws currently available in the feed.");
+                }
                 if(screen!=EDIT && screen!=RESULT && screen!=PRIZES)renderKeep();
                 else if((screen==RESULT||screen==PRIZES) && !animateDraw && System.currentTimeMillis()-loaded>2200)renderKeep();
                 else if(screen==RESULT||screen==PRIZES)scroll.postDelayed(()->{
@@ -120,7 +134,7 @@ public final class Main extends Ui {
     }
     @Override public void onBackPressed(){back();}
     void open(Draw d){
-        comparison=false;g=d.g;no=d.no;
+        comparison=book.latest[d.g]==d && book.on(d)==null;g=d.g;no=d.no;
         animateDraw=!book.seen(d)&&p.getBoolean("reveal",false)&&ValueAnimator.areAnimatorsEnabled();
         loaded=System.currentTimeMillis();
         p.edit().putBoolean("seen/"+g+"/"+no,true).apply();
@@ -156,7 +170,9 @@ public final class Main extends Ui {
         if(screen<=LINES){
             space(bar,8);bar.addView(art(2),dp(32),dp(30));space(bar,8);
             grow(bar,type("The Lott Results",17,INK,true));
-            if(screen==HOME)link(bar,busy?"Checking…":"Refresh",ACC[0],()->refresh(false));
+            if(screen==HOME){
+                TextView check=button(busy?"Checking…":"Refresh",0,ACC[0],()->refresh(false));pad(check,6,8);bar.addView(check);
+            }
             link(bar,"Options",SUB,()->move(SETTINGS));
             tab(0,"Draws",screen==HOME,()->move(HOME));
             tab(1,"History",screen==HISTORY,()->move(HISTORY));
@@ -192,26 +208,30 @@ public final class Main extends Ui {
         if(last==0)return "Waiting for the first check";
         return "Last checked "+Instant.ofEpochMilli(last).atZone(QLD).format(DateTimeFormatter.ofPattern("d MMM, h:mm a",AU))+" AEST";
     }
+    boolean compact(){return getResources().getConfiguration().screenHeightDp<760;}
     void home(){
-        title("Your draws");note(body,format(today(),"EEEE d MMMM"));gap(body,18);
+        if(compact()){
+            LinearLayout h=row(body);grow(h,type("Your draws",25,INK,true));put(h,format(today(),"EEE d MMM"),13,SUB,false);gap(body,12);
+        }else{title("Your draws");note(body,format(today(),"EEEE d MMMM"));gap(body,18);}
         gameCard(0);gameCard(1);
         LinearLayout info=card(body,PANEL);
         boolean alerts=DrawJob.enabled(this);
         int count=alerts?((p.getBoolean("alert0",true)?1:0)+(p.getBoolean("alert1",true)?1:0)):0;
         put(info,count==0?"Draw alerts are off":count==2?"Draw alerts are on":"Alerts on for one game",15,count==0?PEACH:INK,true);
-        gap(info,6);note(info,count==0?"Tap to manage notifications.":"Notifications keep the numbers hidden.");
+        if(!compact()){gap(info,6);note(info,count==0?"Tap to manage notifications.":"Notifications keep the numbers hidden.");}
         gap(info,4);note(info,checked());press(info,()->move(SETTINGS));
     }
     void gameCard(int game){
         Draw d=book.latest[game];
         boolean fresh=d!=null&&!book.seen(d);
         LinearLayout card=card(body,DARK[game]),top=row(card),copy=col();grow(top,copy);
+        if(compact())pad(card,15,10);
         label(copy,game==0?"NIGHTLY":"MON  /  WED  /  FRI",ACC[game]);gap(copy,9);
         put(copy,GAMES[game],23,INK,true);gap(copy,6);
         note(copy,d==null?"Waiting for results":format(d.date,"EEE d MMM")+"   ·   Draw "+d.no);
         int w=getResources().getConfiguration().screenWidthDp;
-        if(w>=342 && getResources().getConfiguration().fontScale<1.3f)top.addView(art(game),dp(w<380?68:87),dp(90));
-        gap(card,14);divider(card);gap(card,11);
+        if(w>=342 && getResources().getConfiguration().fontScale<1.3f)top.addView(art(game),dp(w<380?68:87),dp(compact()?76:90));
+        gap(card,compact()?8:14);divider(card);gap(card,compact()?8:11);
         LinearLayout actions=row(card);
         LocalDate next=d==null?today():next(game,d.date);
         String state=fresh?"Ready to check":d==null?"Awaiting results":"Checked";
@@ -224,7 +244,7 @@ public final class Main extends Ui {
             if(!next.isAfter(today())){gap(card,6);note(card,next.isEqual(today())?"Today’s draw is pending":"Waiting for updated results");}
             else if(!fresh){gap(card,6);note(card,"Next draw "+format(next,"EEE d MMM"));}
         }
-        gap(body,13);
+        gap(body,compact()?10:13);
     }
     void history(){
         title("Draw history");
@@ -256,7 +276,7 @@ public final class Main extends Ui {
         }
         if(count==0)note(body,"No draws saved yet.");
         if(count>limit)link(body,"Show more",INK,()->{limit+=30;renderKeep();});
-        else link(body,busy?"Checking…":"Fetch older draws",INK,()->refresh(true));
+        else link(body,busy?"Checking…":"Sync available history",INK,()->refresh(true));
         note(body,"The archive keeps results on your phone. Older draws depend on availability from The Lott.");
     }
     void result(){
@@ -267,7 +287,7 @@ public final class Main extends Ui {
         boolean provisional=historical==null;
         String text=provisional?book.lines(g):historical;
         List<Match> matches=d.compare(text);
-        note(body,"Draw "+no+"   /   "+(provisional?"Earlier draw":matches.size()==1?"1 saved line":matches.size()+" saved lines"));
+        note(body,"Draw "+no+"   /   "+(provisional?(book.latest[g]==d?"Latest draw":"Earlier draw"):matches.size()==1?"1 saved line":matches.size()+" saved lines"));
         gap(body,16);
         LinearLayout draw=card(body,DARK[g]);
         label(draw,"WINNING NUMBERS",ACC[g]);gap(draw,10);
@@ -284,9 +304,9 @@ public final class Main extends Ui {
         }
         LinearLayout head=row(content);grow(head,type(provisional?"Compare lines":"Your lines",21,INK,true));
         link(head,"Manage",ACC[g],()->move(LINES));
-        if(provisional){
+        if(provisional&&!matches.isEmpty()){
             note(content,"No lines were recorded for this date. A comparison uses your current numbers and stays out of My winnings.");
-            if(!comparison&&!matches.isEmpty())link(content,"Compare current lines",ACC[g],()->{comparison=true;renderKeep();});
+            if(!comparison)link(content,"Compare current lines",ACC[g],()->{comparison=true;renderKeep();});
         }
         if(matches.isEmpty()){
             gap(content,7);note(content,"No lines saved for this draw.");
@@ -315,6 +335,14 @@ public final class Main extends Ui {
             String result=wins==0?"No division matches":wins==1?"1 line matches a division":wins+" lines match divisions";
             put(content,result,16,INK,true);gap(content,5);
             note(content,provisional?"Comparison only. Entry for this date is unknown.":"Based on saved lines. Verify against your official entry.");
+        }
+        if(provisional&&comparison&&!matches.isEmpty()){
+            link(content,"Confirm these lines for this draw",ACC[g],()->new AlertDialog.Builder(this)
+                .setTitle("Use these lines for draw "+d.no+"?")
+                .setMessage("Confirm only if these were the numbers you entered. This records a comparison for this draw in My winnings.")
+                .setNegativeButton("Cancel",null).setPositiveButton("Confirm",(dialog,w)->{
+                    p.edit().putString("entry/"+d.g+"/"+d.no,text).apply();renderKeep();
+                }).show());
         }
         gap(content,12);full(content,"Prize divisions",ACC[g],()->move(PRIZES));
         Draw other=book.latest[1-g];

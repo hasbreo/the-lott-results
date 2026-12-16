@@ -48,7 +48,7 @@ public final class DrawJob extends JobService {
     static synchronized void refresh(Context c,boolean archive)throws Exception{
         SharedPreferences p=Book.prefs(c);
         try{
-            JSONArray rows=request(archive?50:10);
+            JSONArray rows=request(archive||p.getInt("last0",0)==0?50:10);
             int[] latest={0,0};
             SharedPreferences.Editor edit=p.edit();
             for(int i=0;i<rows.length();i++){
