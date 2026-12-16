@@ -1,7 +1,7 @@
 name: Results app review
 on:
   push:
-    paths: ['.github/workflows/phone-review.yml','ci/phone-review.py','src/main/**','ci/rules.sh','ci/RulesTest.java']
+    paths: ['.github/workflows/phone-review.yml','src/main/**','ci/rules.sh','ci/RulesTest.java']
   workflow_dispatch:
 permissions: {contents: read}
 jobs:
