@@ -1,0 +1,28 @@
+name: Results app review
+on:
+  push:
+    paths: ['.github/workflows/phone-review.yml','ci/phone-review.py','src/main/**','ci/rules.sh','ci/RulesTest.java']
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  android16:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9'}
+      - run: bash ci/rules.sh && gradle assembleDebug
+      - run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          script: python3 ci/phone-review.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phone-review
+          path: /tmp/review
