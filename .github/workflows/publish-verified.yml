@@ -1,11 +1,13 @@
 name: Publish signed release
 on:
   push:
+    branches: [main]
     paths: ['distribution/*.apk']
   workflow_dispatch:
 permissions: {contents: write}
 jobs:
   release:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,4 +25,4 @@ jobs:
           sha256sum The-Lott-Results.apk > SHA256SUMS
       - name: Publish Android update
         env: {GH_TOKEN: '${{ github.token }}'}
-        run: gh release create "build-$VERSION_CODE" --target "$GITHUB_SHA" --title "The Lott Results · Build $VERSION_CODE" --notes "Android release for Set for Life and Weekday Windfall, with saved lines, draw notifications and update checks." The-Lott-Results.apk SHA256SUMS certificate.txt
+        run: gh release create "build-$VERSION_CODE" --target "$GITHUB_SHA" --title "The Lott Results 2.0 · Build $VERSION_CODE" --notes "New Draws, History and My lines screens. Check divisions and published amounts, edit lines by tapping, export backups, swipe between draws and try optional animated reveals. Includes spoiler-free draw alerts, a home screen widget and verified in-app updates. Install over the previous version to keep your saved numbers." The-Lott-Results.apk SHA256SUMS certificate.txt
