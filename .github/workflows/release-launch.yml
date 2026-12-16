@@ -1,7 +1,7 @@
 name: Verify signed upgrade and launcher
 on:
   push:
-    paths: ['distribution/The-Lott-Results.apk', '.github/workflows/release-launch.yml','ci/upgrade.sh']
+    paths: ['distribution/The-Lott-Results.apk', '.github/workflows/release-launch.yml','ci/upgrade.sh','ci/phone-review.py']
   workflow_dispatch:
 permissions: {contents: read}
 jobs:

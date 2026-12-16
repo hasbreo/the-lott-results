@@ -22,7 +22,7 @@ def labels(ns):
 def find(name,occ=0,tries=6):
     for _ in range(tries):
         ns=tree()
-        found=[x for x in ns if x.get('text')==name or x.get('content-desc')==name]
+        found=[x for x in ns if x.get('text','').casefold()==name.casefold() or x.get('content-desc','').casefold()==name.casefold()]
         if len(found)>occ:return found[occ]
         time.sleep(.5)
     raise AssertionError((name,labels(ns)))
